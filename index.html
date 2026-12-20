@@ -1091,11 +1091,47 @@
 .lc-corner.tr { top:24px; right:24px; border-width: 1.5px 1.5px 0 0; }
 .lc-corner.bl { bottom:24px; left:24px; border-width: 0 0 1.5px 1.5px; }
 .lc-corner.br { bottom:24px; right:24px; border-width: 0 1.5px 1.5px 0; }
+
+/* ─── TECH UPGRADE ─── */
+#scroll-progress{position:fixed;top:0;left:0;height:2px;width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:200;box-shadow:0 0 10px var(--accent2)}
+#cursor-glow{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(500px circle at var(--mx,50%) var(--my,50%),rgba(66,245,200,0.07),transparent 60%)}
+
+#hud{position:fixed;left:1.5rem;bottom:1.5rem;z-index:150;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:rgba(10,10,15,.8);border:1px solid var(--border);padding:.6rem .9rem;backdrop-filter:blur(10px)}
+#hud b{color:var(--accent2);font-weight:400}
+@media(max-width:900px){#hud{display:none}}
+
+.hero-terminal{font-size:12px;color:var(--accent2);margin-bottom:1.5rem;min-height:1.6em;opacity:0;animation:fadeUp .8s .7s forwards}
+.hero-terminal .prompt{color:var(--accent)}
+.hero-terminal .caret{display:inline-block;width:7px;height:14px;background:var(--accent2);margin-left:2px;vertical-align:-2px;animation:caretBlink 1s steps(1) infinite}
+@keyframes caretBlink{50%{opacity:0}}
+
+.skills-group{position:relative}
+.project-card::before,.skills-group::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(300px circle at var(--gx,50%) var(--gy,50%),rgba(66,245,200,.09),transparent 60%);opacity:0;transition:opacity .3s}
+.project-card:hover::before,.skills-group:hover::before{opacity:1}
+
+.exp-item.in-focus{border-color:rgba(66,245,200,.35);box-shadow:-3px 0 0 var(--accent2),0 0 30px rgba(66,245,200,.06)}
+
+#cmdk{position:fixed;inset:0;z-index:100000;background:rgba(5,5,8,.7);backdrop-filter:blur(6px);display:flex;justify-content:center;align-items:flex-start;padding-top:18vh}
+#cmdk[hidden]{display:none}
+.cmdk-box{width:min(520px,92vw);background:var(--card);border:1px solid var(--tag-border);box-shadow:0 0 40px rgba(66,245,200,.08)}
+#cmdk-input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--border);padding:1rem 1.2rem;color:var(--text);font-family:inherit;font-size:13px;outline:none}
+#cmdk-list{list-style:none;max-height:300px;overflow:auto}
+#cmdk-list li{display:flex;justify-content:space-between;gap:1rem;padding:.7rem 1.2rem;font-size:12px;color:var(--muted);cursor:pointer}
+#cmdk-list li span{color:var(--text)}
+#cmdk-list li.active{background:var(--tag-bg);color:var(--accent)}
   </style>
 </head>
 <body>
 
-  
+  <div id="scroll-progress"></div>
+  <div id="cursor-glow"></div>
+  <div id="hud"><b id="hud-pct">000%</b> · <span id="hud-sec">/hero</span> · press <b>/</b> for commands</div>
+  <div id="cmdk" hidden>
+    <div class="cmdk-box">
+      <input id="cmdk-input" placeholder="Type a command…" autocomplete="off" aria-label="Command palette"/>
+      <ul id="cmdk-list"></ul>
+    </div>
+  </div>
 
   <div id="sc-loader">
   <div class="lc-corner tl"></div>
@@ -1132,6 +1168,7 @@
       <div class="hero-eyebrow"><span class="status-dot"></span>Available for Opportunities</div>
       <h1 class="hero-name">Samrat<br><span class="highlight">Chakraborty</span></h1>
       <p class="hero-subtitle">Sales · Cybersecurity · Analytics</p>
+      <p class="hero-terminal" aria-hidden="true"><span class="prompt">$</span> <span id="term-text"></span><span class="caret"></span></p>
       <p class="hero-desc">
         Sales professional blending technical expertise in Cybersecurity and Business Analytics
         with a proven track record driving revenue growth, customer satisfaction, and data-informed decisions.
@@ -1594,11 +1631,6 @@
     <span class="tech-pill">GitHub Pages</span>
     <span class="tech-pill">Film Photography</span>
   </div>
-
-
-  
-
-  
 
   <a href="https://chakrabortysamrat21-ship-it.github.io/Samrat-s-Photography-Website-/"
      target="_blank"
@@ -2077,6 +2109,128 @@
 })();
 
 
+  </script>
+
+  <script>
+  // ─── TECH UPGRADE: interactive scroll features ───
+  (function(){
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const $ = id => document.getElementById(id);
+
+    // Scroll progress, HUD and hero parallax
+    const bar = $('scroll-progress'), pct = $('hud-pct'), sec = $('hud-sec');
+    const secs = [...document.querySelectorAll('section[id]')];
+    const canvas = $('hero-canvas'), heroLeft = document.querySelector('.hero-left');
+    function onScroll(){
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const p = max > 0 ? scrollY / max : 0;
+      bar.style.transform = 'scaleX(' + p + ')';
+      pct.textContent = String(Math.round(p * 100)).padStart(3, '0') + '%';
+      let cur = secs[0];
+      secs.forEach(s => { if (scrollY >= s.offsetTop - 200) cur = s; });
+      sec.textContent = '/' + cur.id;
+      if (!reduce && scrollY < innerHeight) {
+        canvas.style.transform = 'translateY(' + scrollY * 0.25 + 'px)';
+        heroLeft.style.opacity = Math.max(0, 1 - scrollY / (innerHeight * 0.9));
+      }
+    }
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // Cursor spotlight
+    const glow = $('cursor-glow');
+    if (!reduce) addEventListener('mousemove', e => {
+      glow.style.setProperty('--mx', e.clientX + 'px');
+      glow.style.setProperty('--my', e.clientY + 'px');
+    });
+
+    // Hero terminal typing
+    const term = $('term-text');
+    const lines = [
+      'whoami → sales_professional',
+      'stack --list → python, sql, power_bi, wireshark',
+      'focus → cybersecurity | analytics | ai_ops',
+      'status → available_for_opportunities'
+    ];
+    if (reduce) { term.textContent = lines[0]; }
+    else {
+      let li = 0, ci = 0, del = false;
+      (function type(){
+        const t = lines[li];
+        term.textContent = t.slice(0, ci);
+        if (!del && ci < t.length) { ci++; setTimeout(type, 45); }
+        else if (!del) { del = true; setTimeout(type, 1800); }
+        else if (ci > 0) { ci--; setTimeout(type, 20); }
+        else { del = false; li = (li + 1) % lines.length; setTimeout(type, 300); }
+      })();
+    }
+
+    // 3D tilt + glow on cards (mouse devices only)
+    if (!reduce && matchMedia('(hover: hover)').matches) {
+      document.querySelectorAll('.project-card,.stat-card,.skills-group').forEach(el => {
+        el.addEventListener('mousemove', e => {
+          const r = el.getBoundingClientRect();
+          const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+          el.style.transition = 'transform .1s ease-out, border-color .3s';
+          el.style.transform = 'perspective(800px) rotateX(' + (0.5 - y) * 6 + 'deg) rotateY(' + (x - 0.5) * 8 + 'deg) translateY(-4px)';
+          el.style.setProperty('--gx', x * 100 + '%');
+          el.style.setProperty('--gy', y * 100 + '%');
+        });
+        el.addEventListener('mouseleave', () => { el.style.transition = ''; el.style.transform = ''; });
+      });
+    }
+
+    // Highlight the experience card in the middle of the screen
+    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('in-focus', e.isIntersecting)),
+      { rootMargin: '-40% 0px -40% 0px' });
+    document.querySelectorAll('.exp-item').forEach(el => io.observe(el));
+
+    // Command palette
+    const box = $('cmdk'), input = $('cmdk-input'), list = $('cmdk-list');
+    const go = id => () => document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    const cmds = [
+      ['cd /experience', 'Experience', go('experience')],
+      ['cd /skills', 'Skills', go('skills')],
+      ['cd /projects', 'Projects', go('projects')],
+      ['cd /education', 'Education', go('education')],
+      ['cd /contact', 'Contact', go('contact')],
+      ['cd /top', 'Back to top', () => scrollTo({ top: 0, behavior: 'smooth' })],
+      ['open cv.pdf', 'Download CV', () => { const a = document.createElement('a'); a.href = 'Samrat_Chakraborty_Resume.pdf'; a.download = ''; a.click(); }],
+      ['mail --to samrat', 'Send an email', () => { location.href = 'mailto:chakrabortysamrat21@gmail.com'; }]
+    ];
+    let shown = cmds, idx = 0;
+    function render(){
+      list.innerHTML = '';
+      shown.forEach((c, i) => {
+        const li = document.createElement('li');
+        li.className = i === idx ? 'active' : '';
+        li.innerHTML = '<span>' + c[0] + '</span>' + c[1];
+        li.onclick = () => run(c);
+        list.appendChild(li);
+      });
+    }
+    function run(c){ close(); c[2](); }
+    function open(){ box.hidden = false; input.value = ''; shown = cmds; idx = 0; render(); input.focus(); }
+    function close(){ box.hidden = true; }
+    input.addEventListener('input', () => {
+      const q = input.value.toLowerCase();
+      shown = cmds.filter(c => (c[0] + ' ' + c[1]).toLowerCase().includes(q));
+      idx = 0; render();
+    });
+    box.addEventListener('click', e => { if (e.target === box) close(); });
+    addEventListener('keydown', e => {
+      if (box.hidden) {
+        if ((e.key === '/' && !/input|textarea/i.test(document.activeElement.tagName)) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) {
+          e.preventDefault(); open();
+        }
+        return;
+      }
+      if (e.key === 'Escape') close();
+      else if (e.key === 'ArrowDown') { e.preventDefault(); idx = (idx + 1) % Math.max(shown.length, 1); render(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); idx = (idx - 1 + shown.length) % Math.max(shown.length, 1); render(); }
+      else if (e.key === 'Enter' && shown[idx]) run(shown[idx]);
+    });
+  })();
   </script>
   
 </body>
